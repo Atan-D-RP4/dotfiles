@@ -6,6 +6,8 @@ setup/cache/
 .git/
 __pycache__/
 dotenv.local
+/result
+/nix/result
 /prog/media-server/*.override.yml
 /prog/media-server/*.override.env
 /prog/media-server/caddy/Caddyfile.local

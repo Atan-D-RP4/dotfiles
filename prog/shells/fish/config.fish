@@ -79,3 +79,4 @@ if type -q mpv && type -q uv && type -q deno
           "ytdl://ytsearch1:$song"
     end
 end
+set NIX_CONFIG "experimental-features = nix-command flakes"
