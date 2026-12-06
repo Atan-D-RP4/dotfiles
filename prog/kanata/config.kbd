@@ -4,7 +4,7 @@
   sequence-input-mode hidden-suppressed
   override-release-on-activation yes
   delegate-to-first-layer yes
-  alias-to-trigger-on-load 2hrw
+  alias-to-trigger-on-load hrw
 )
 
 (defvar
@@ -23,12 +23,49 @@
   (j k) (macro esc)     $chord-time all-released ()
 )
 
+(defvirtualkeys
+  ;; Mouse-mode sticky modifiers
+  mouse-shift lsft
+  mouse-ctrl  lctl
+  mouse-alt   lalt
+  mouse-meta  lmet
+
+  ;; Release mouse modifiers
+  mouse-clear-mods
+    (multi
+      (on-press release-virtualkey mouse-shift)
+      (on-press release-virtualkey mouse-ctrl)
+      (on-press release-virtualkey mouse-alt)
+      (on-press release-virtualkey mouse-meta)
+    )
+
+  ;; Handle Space release without clearing modifiers when transitioning
+  ;; from held mouse mode to toggled mouse mode.
+  mouse-space
+    (switch
+      ((not (layer mouse-mode)))
+        (on-release tap-vkey mouse-clear-mods)
+        break
+    )
+
+  ;; Cleanup after persistent mouse mode is disabled.
+  mouse-disable
+    (on-press tap-vkey mouse-space)
+
+  ;; Persistent mouse-mode layer owner.
+  mouse-toggle
+    (multi
+      (layer-while-held mouse-mode)
+      (on-release tap-vkey mouse-disable)
+    )
+)
+
 (defalias
   layl   (layer-toggle layers)
   layn   (layer-toggle numbers)
 
-  num   (tap-hold-release $tap-time $hold-time '   @layn)
-  grl   (tap-hold-release $tap-time $hold-time grv @layl)
+  num-l   (tap-hold-release $tap-time $hold-time '   @layn)
+  grv-l   (tap-hold-release $tap-time $hold-time grv @layl)
 
   a-lmt (tap-hold       $tap-time       $hold-time         a              lmet)
   s-lal (tap-hold       $tap-time       $hold-time         s              lalt)
@@ -45,6 +82,58 @@
   esc   caps
 )
 
+(defalias
+  bas   (multi
+    (layer-switch base-layer)
+    (push-msg "layer:base-layer:activated")
+  )
+
+  hrw   (multi
+    (layer-switch homerow-kbd)
+    (push-msg "layer:homerow-kbd:activated")
+  )
+
+  ;; Toggle persistent mouse-mode ownership.
+  mtog (on-press toggle-virtualkey mouse-toggle)
+)
+
+(defalias
+  space-mmt
+    (tap-hold-release $tap-time $hold-time spc
+      (multi (layer-while-held mouse-mode) (on-release tap-vkey mouse-space))
+    )
+
+  ;; Sticky modifiers
+  msh (on-press press-virtualkey mouse-shift)
+  mct (on-press press-virtualkey mouse-ctrl)
+  mal (on-press press-virtualkey mouse-alt)
+  mmt (on-press press-virtualkey mouse-meta)
+
+  ;; Mouse buttons: clear sticky modifiers after release.
+  mcl (multi mlft (on-release tap-vkey mouse-clear-mods))
+  mcr (multi mrgt (on-release tap-vkey mouse-clear-mods))
+  mcm (multi mmid (on-release tap-vkey mouse-clear-mods))
+
+  ;; Accelerated mouse movement
+  mmu (movemouse-accel-up    5 210 1 9)
+  mml (movemouse-accel-left  5 210 1 9)
+  mmd (movemouse-accel-down  5 210 1 9)
+  mmr (movemouse-accel-right 5 210 1 9)
+
+  ;; Scrolling
+  mwl (mwheel-left  20 60)
+  mwr (mwheel-right 20 60)
+  mwd (mwheel-down  30 60)
+  mwu (mwheel-up    30 60)
+
+  ;; Precise movement layer
+  mslow (layer-while-held mouse-slow)
+
+  su (movemouse-up    20 4)
+  sl (movemouse-left  20 4)
+  sd (movemouse-down  20 4)
+  sr (movemouse-right 20 4)
+)
 
 (defsrc
   esc     f1      f2      f3      f4      f5      f6      f7      f8      f9      f10     f11     f12
@@ -57,18 +146,18 @@
 
 (deflayer base-layer
   @esc    _       _       _       _       _       _       _       _       _       _       _       _
-  @grl    _       _       _       _       _       _       _       _       _       _       _       _       _
+  @grv-l  _       _       _       _       _       _       _       _       _       _       _       _       _
   _       _       _       _       _       _       _       _       _       _       _       _       _       _
-  @cap    _       _       _       _       _       _       _       _       _       _       @num    @ret
+  @cap    _       _       _       _       _       _       _       _       _       _       @num-l   @ret
   _       _       _       _       _       _       _       _       _       _       _       _       _
-  _       _       _                       _                       _       _       _       _       _       _
+  _       _       _                       @space-mmt              _       _       _       _       _       _
 )
 
 (deflayer homerow-kbd
   _       _       _       _       _       _       _       _       _       _       _       _       _
   _       _       _       _       _       _       _       _       _       _       _       _       _       _
   _       _       _       _       _       _       _       _       _       _       _       _       _       _
-  @cap    @a-lmt  @s-lal  @d-lct  @f-lsh  _       _       @j-rsh  @k-rct  @l-ral  @;-rmt  @num    @ret
+  @cap    @a-lmt  @s-lal  @d-lct  @f-lsh  _       _       @j-rsh  @k-rct  @l-ral  @;-rmt  @num-l  @ret
   _       _       _       _       _       _       _       _       _       _       _       _       _
   _       _       _                       _                       _       _       _       _       _       _
 )
@@ -82,25 +171,41 @@
   _       _       0                       _                       _       _       _       _       _       _
 )
 
-(deflayer layers
+;; Mouse mode
+;;
+;; Movement:   E S D F
+;; Buttons:    J K M
+;; Modifiers:  A G T Q
+;; Scroll:     W R I O
+;; Precision:  Hold L
+(deflayer mouse-mode
   _       _       _       _       _       _       _       _       _       _       _       _       _
-  _       @1bas   @2hrw   sldr    lrld    @5clk   _       _       _       _       _       _       _       _
   _       _       _       _       _       _       _       _       _       _       _       _       _       _
+;;tab     q       w       e       r       t       y       u       i       o       p       [       ]       \
+  _       @mmt    @mwl    @mmu    @mwr    @mal    _       _       @mwd    @mwu    _       _       _       _
+;;caps    a       s       d       f       g       h       j       k       l       ;       '       ret
+  _       @msh    @mml    @mmd    @mmr    @mct    _       @mcl    @mcr    @mslow  _       _       _
+  _       _       _       _       _       _       _       @mcm    pgup    pgdn    _       _       _
+  _       _       _       enter                   _       _       _       _       _       _
+)
+
+(deflayer mouse-slow
   _       _       _       _       _       _       _       _       _       _       _       _       _
+  _       _       _       _       _       _       _       _       _       _       _       _       _       _
+  _       _       _       @su     _       _       _       _       _       _       _       _       _       _
+  _       _       @sl     @sd     @sr     _       _       _       _       _       _       _       _
   _       _       _       _       _       _       _       _       _       _       _       _       _
   _       _       _                       _                       _       _       _       _       _       _
 )
 
-(defalias
-  1bas   (multi
-    (layer-switch base-layer)
-    (push-msg "layer:base-layer:activated")
-  )
-
-  2hrw   (multi
-    (layer-switch homerow-kbd)
-    (push-msg "layer:homerow-kbd:activated")
-  )
+(deflayer layers
+  _       _       _       _       _       _       _       _       _       _       _       _       _
+;;`       1       2       3       4       5       6
+  _       lrld    sldr    @bas    @hrw    @clk    @mtog   _       _       _       _       _       _       _
+  _       _       _       _       _       _       _       _       _       _       _       _       _       _
+  _       _       _       _       _       _       _       _       _       _       _       _       _
+  _       _       _       _       _       _       _       _       _       _       _       _       _
+  _       _       _                       _                       _       _       _       _       _       _
 )
 
 ;; ============================================================================
@@ -118,7 +223,7 @@
 
 (defalias
   ;; Toggle auto-clicker on/off, with feedback messages
-  5clk (switch
+  clk (switch
     ((input virtual click-active))
       (multi
         (on-press release-virtualkey click-active)
@@ -135,6 +240,8 @@
       break
   )
 )
+
+;; ============================================================================
 
 (deftemplate abbrev (vk-name input-keys output)
   (deffakekeys $vk-name $output)
