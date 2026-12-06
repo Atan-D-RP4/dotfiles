@@ -165,6 +165,7 @@ include "config/animations.kdl"
 include "config/input.kdl"
 include "config/binds.kdl"
 include "config/rules.kdl"
+include optional=true "extra/desktop-only.kdl"
 // include optional=true "config/nightly.kdl"
 
 //

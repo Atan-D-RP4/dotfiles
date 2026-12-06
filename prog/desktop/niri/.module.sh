@@ -12,7 +12,7 @@ packages \
 
 # DMS Greeter
 packages \
-	paru:greetd-dms-greeter-bin
+	paru:greetd-dms-greeter-bin \
 	yay:greetd-dms-greeter-bin
 
 # Lua for Niri IPC event handlers
@@ -23,8 +23,7 @@ packages \
 link -f \
 	config.kdl:"$XDG_CONFIG_HOME/niri/config.kdl" \
 	config:"$XDG_CONFIG_HOME/niri/config" \
-	binds.kdl:"$XDG_CONFIG_HOME/niri/binds.kdl" \
-	rules.kdl:"$XDG_CONFIG_HOME/niri/rules.kdl" \
+	extra:"$XDG_CONFIG_HOME/niri/extra" \
 	dms:"$XDG_CONFIG_HOME/niri/dms" \
 	init.lua:"$XDG_CONFIG_HOME/niri/init.lua" \
 	lua:"$XDG_CONFIG_HOME/niri/lua" \
@@ -32,7 +31,7 @@ link -f \
 	wl-copy:"$XDG_BIN_DIR/wl-copy" \
 	wl-paste:"$XDG_BIN_DIR/wl-paste"
 
-packages: \
+packages \
 	pacman:grub,grub-hook,snapper,snapper-support,grub-btrfs-support
 
 # Power and Thermal Management

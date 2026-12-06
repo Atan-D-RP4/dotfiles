@@ -34,19 +34,19 @@ spawn-at-startup "app2unit" "-s" "s" "-t" "service" "-C" "-p" "Restart=on-failur
 spawn-at-startup "app2unit" "-s" "s" "-t" "service" "-C" "-p" "Restart=on-failure" "kitty" "--single-instance" "--start-as=hidden"
 spawn-at-startup "app2unit" "-s" "s" "-t" "service" "-C" "-p" "Restart=on-failure" "dms" "run"
 spawn-at-startup "app2unit" "-s" "s" "-t" "service" "-C" "-p" "Restart=on-failure" "luajit" "~/.config/niri/init.lua"
-spawn-at-startup "app2unit" "-s" "a" "-t" "service" "-u" "easyeffects.service" "--" "easyeffects" "--service-mode"
+spawn-sh-at-startup "if ! grep -q '^ID=nixos$' /etc/os-release; then app2unit -s a -t service -u easyeffects.service -- easyeffects --service-mode; fi"
 
 // spawn-at-startup "systemctl --user start dms.service"
 
-// Kill any existing instances of the portals to avoid conflicts, since they don't support multiple instances.
-spawn-at-startup "killall" "-e" "xdg-desktop-portal;"
-spawn-at-startup "killall" "-e" "xdg-desktop-portal-gtk;"
-spawn-at-startup "killall" "-e" "xdg-desktop-portal-gnome;"
+// Restart portals so DMS owns them. Only relevant on Arch: there the
+// binaries live in /usr/lib and are spawned manually. On NixOS the portals
+// are systemd user units with store paths, so both lines become no-ops.
+spawn-sh-at-startup "if command -v killall >/dev/null 2>&1; then killall -e xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome 2>/dev/null; fi"
 
 // Spawn them as services under systemd to have better lifecycle management.
-spawn-at-startup "app2unit" "-s" "s" "-t" "service" "-C" "-p" "Restart=on-failure" "/usr/lib/xdg-desktop-portal"
-spawn-at-startup "app2unit" "-s" "s" "-t" "service" "-C" "-p" "Restart=on-failure" "/usr/lib/xdg-desktop-portal-gtk"
-spawn-at-startup "app2unit" "-s" "s" "-t" "service" "-C" "-p" "Restart=on-failure" "/usr/lib/xdg-desktop-portal-gnome"
+spawn-sh-at-startup "test -x /usr/lib/xdg-desktop-portal && app2unit -s s -t service -C -p Restart=on-failure /usr/lib/xdg-desktop-portal"
+spawn-sh-at-startup "test -x /usr/lib/xdg-desktop-portal-gtk && app2unit -s s -t service -C -p Restart=on-failure /usr/lib/xdg-desktop-portal-gtk"
+spawn-sh-at-startup "test -x /usr/lib/xdg-desktop-portal-gnome && app2unit -s s -t service -C -p Restart=on-failure /usr/lib/xdg-desktop-portal-gnome"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"

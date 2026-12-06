@@ -59,7 +59,8 @@ import -b                                       \
   wget                                          \
   wine                                          \
   youtube-dl                                    \
-  zathura
+  zathura                                       \
+  zellij
 
 if bots mail.server mail.client; then
   import mail

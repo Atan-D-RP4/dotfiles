@@ -1,0 +1,17 @@
+// Binds that need the desktop's newer niri build or local tooling.
+//
+// This file is included optionally from config.kdl:
+//   include optional=true "extra/desktop-only.kdl"
+// The Arch install links prog/desktop/niri/extra into ~/.config/niri/extra.
+// The NixOS host does not link it, because nixpkgs niri (26.04) rejects
+// modifier-only binds and `dpms` is a locally built tool (~/Develop/repos/dpms).
+
+binds {
+    // Tap Super alone to open the DMS spotlight. Requires niri-git.
+    Mod {
+        release hotkey-overlay-title="Application Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    }
+
+    // Toggle monitor power using the locally installed `dpms` tool.
+    Mod+Shift+D hotkey-overlay-title="Toggle Monitor Power" allow-when-locked=true { spawn "dpms" "toggle" "--restore"; }
+}
